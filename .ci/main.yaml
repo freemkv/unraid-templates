@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://modernci.dev/schema/ci.json
+# Imported from .github/workflows/validate.yml by import-github-actions 0.0.0.
+# Scripts read GITHUB_* variables: needs env_compat: github.
+checks:
+  # from .github/workflows/validate.yml:12 (job xml)
+  xml:
+    run: |-
+      set -e
+      # Templates are well-formed and complete
+      set -euo pipefail
+      sudo apt-get install -y -qq libxml2-utils >/dev/null
+      for f in *.xml; do
+        xmllint --noout "$f"
+        for x in Name Repository WebUI Icon TemplateURL Support Project Overview; do
+          test -n "$(xmllint --xpath "string(/Container/$x)" "$f")" || { echo "$f: missing $x"; exit 1; }
+        done
+        url=$(xmllint --xpath 'string(/Container/TemplateURL)' "$f")
+        test "$url" = "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/$f"
+        curl -fsSI "$(xmllint --xpath 'string(/Container/Icon)' "$f")" >/dev/null
+        echo "$f ok"
+      done
